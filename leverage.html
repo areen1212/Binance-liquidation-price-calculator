@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance-Ready Trading Calculator</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121826;
+            color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+        .calculator-container {
+            background-color: #1a2233;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 500px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+        h1 span {
+            font-size: 14px;
+            color: #f0b90b; /* Binance Yellow */
+            font-weight: normal;
+        }
+        .input-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #a0aec0;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #3e4c6e;
+            border-radius: 8px;
+            background-color: #2a344d;
+            color: #f0f0f0;
+            font-size: 16px;
+            box-sizing: border-box;
+            -moz-appearance: textfield;
+        }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"]::placeholder { color: #718096; }
+        .toggle-switch {
+            display: flex;
+            border: 1px solid #3e4c6e;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .toggle-btn {
+            flex: 1; padding: 12px; border: none; background-color: transparent;
+            color: #a0aec0; cursor: pointer; font-size: 16px; transition: background-color 0.3s;
+        }
+        .toggle-btn.long.active { background-color: #2c7a7b; color: white; font-weight: bold; }
+        .toggle-btn.short.active { background-color: #c53030; color: white; font-weight: bold; }
+        .leverage-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .leverage-btn {
+            padding: 12px 8px; border: 1px solid #3e4c6e; border-radius: 8px;
+            background-color: #2a344d; color: #a0aec0; cursor: pointer;
+            font-size: 14px; text-align: center; transition: background-color 0.3s, border-color 0.3s;
+        }
+        .leverage-btn.active { background-color: #3182ce; border-color: #3182ce; color: white; font-weight: bold; }
+        .results-container { margin-top: 30px; padding-top: 20px; border-top: 1px solid #3e4c6e; }
+        .results-container h2 { text-align: center; margin-bottom: 20px; }
+        .result-item {
+            display: flex; justify-content: space-between; align-items: center; padding: 15px;
+            background-color: #2a344d; border-radius: 8px; margin-bottom: 10px; font-size: 16px;
+        }
+        .result-item span:first-child { color: #a0aec0; }
+        .result-value { font-weight: bold; color: #ffffff; }
+        .result-value.liquidation { color: #f56565; }
+        .result-item.profit .result-value { color: #48bb78; }
+        .result-item.loss .result-value { color: #f56565; }
+        .footer-note { text-align: center; margin-top: 20px; font-size: 12px; color: #718096; }
+        .row { display: flex; gap: 10px; }
+        .col { flex: 1; }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <h1>Trading Calculator <br><span>Binance-Ready</span></h1>
+
+        <div class="input-group">
+            <label>Position Type</label>
+            <div class="toggle-switch">
+                <button id="longBtn" class="toggle-btn long active">Long</button>
+                <button id="shortBtn" class="toggle-btn short">Short</button>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>Leverage</label>
+            <div id="leverage-selection" class="leverage-btns">
+                <button class="leverage-btn" data-value="1">1x</button> <button class="leverage-btn" data-value="5">5x</button>
+                <button class="leverage-btn" data-value="10">10x</button> <button class="leverage-btn" data-value="25">25x</button>
+                <button class="leverage-btn" data-value="30">30x</button> <button class="leverage-btn" data-value="50">50x</button>
+                <button class="leverage-btn" data-value="75">75x</button> <button class="leverage-btn" data-value="125">125x</button>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="entryPrice">Entry Price ($)</label>
+            <input type="number" id="entryPrice" placeholder="e.g., 60000">
+        </div>
+
+        <div class="input-group">
+            <label for="margin">Initial Margin / Collateral ($)</label>
+            <input type="number" id="margin" placeholder="e.g., 1000">
+        </div>
+
+        <div class="row">
+             <div class="col">
+                <div class="input-group">
+                    <label for="takeProfit">Take Profit ($)</label>
+                    <input type="number" id="takeProfit" placeholder="Exit price">
+                </div>
+            </div>
+            <div class="col">
+                <div class="input-group">
+                    <label for="stopLoss">Stop Loss ($)</label>
+                    <input type="number" id="stopLoss" placeholder="Exit price">
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW BINANCE FIELDS -->
+        <div class="row">
+            <div class="col">
+                <div class="input-group">
+                    <label for="feeRate">Trading Fee (%)</label>
+                    <input type="number" id="feeRate" placeholder="e.g., 0.05" value="0.05">
+                </div>
+            </div>
+            <div class="col">
+                <div class="input-group">
+                    <label for="mmRate">MMR (%)</label>
+                    <input type="number" id="mmRate" placeholder="e.g., 0.4">
+                </div>
+            </div>
+        </div>
+
+        <div class="results-container">
+            <h2>Results (Net of Fees)</h2>
+            <div class="result-item">
+                <span>Est. Liquidation Price:</span>
+                <span id="liquidationPrice" class="result-value liquidation">--</span>
+            </div>
+            <div class="result-item">
+                <span>Net Profit:</span>
+                <span id="potentialProfit" class="result-value profit">$0.00</span>
+            </div>
+            <div class="result-item loss">
+                <span>Net Loss:</span>
+                <span id="potentialLoss" class="result-value">$0.00</span>
+            </div>
+            <hr style="border-color: #3e4c6e; opacity: 0.5; margin: 20px 0;">
+            <div class="result-item">
+                <span>Position Value ($):</span>
+                <span id="positionValue" class="result-value">--</span>
+            </div>
+            <div class="result-item">
+                <span>Total Fees ($):</span>
+                <span id="fees" class="result-value">--</span>
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const state = { positionType: 'long', leverage: null, entryPrice: null, margin: null, takeProfit: null, stopLoss: null, feeRate: 0.05, mmRate: null };
+
+    // --- DOM Elements ---
+    const longBtn = document.getElementById('longBtn');
+    const shortBtn = document.getElementById('shortBtn');
+    const leverageButtons = document.querySelectorAll('.leverage-btn');
+    const allInputs = document.querySelectorAll('input[type="number"]');
+
+    // Result Displays
+    const liquidationPriceDisplay = document.getElementById('liquidationPrice');
+    const potentialProfitDisplay = document.getElementById('potentialProfit');
+    const potentialLossDisplay = document.getElementById('potentialLoss');
+    const positionValueDisplay = document.getElementById('positionValue');
+    const feesDisplay = document.getElementById('fees');
+
+    // --- Event Listeners ---
+    longBtn.addEventListener('click', () => setPositionType('long'));
+    shortBtn.addEventListener('click', () => setPositionType('short'));
+    leverageButtons.forEach(button => button.addEventListener('click', () => setLeverage(parseInt(button.dataset.value))));
+    allInputs.forEach(input => input.addEventListener('input', () => {
+        updateStateFromInputs();
+        calculateAndDisplayResults();
+    }));
+
+    // --- State & UI Functions ---
+    function setPositionType(type) {
+        state.positionType = type;
+        longBtn.classList.toggle('active', type === 'long');
+        shortBtn.classList.toggle('active', type === 'short');
+        calculateAndDisplayResults();
+    }
+
+    function setLeverage(value) {
+        state.leverage = state.leverage === value ? null : value;
+        leverageButtons.forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.value) === state.leverage);
+        });
+        calculateAndDisplayResults();
+    }
+
+    function updateStateFromInputs() {
+        state.entryPrice = parseFloat(document.getElementById('entryPrice').value) || null;
+        state.margin = parseFloat(document.getElementById('margin').value) || null;
+        state.takeProfit = parseFloat(document.getElementById('takeProfit').value) || null;
+        state.stopLoss = parseFloat(document.getElementById('stopLoss').value) || null;
+        state.feeRate = parseFloat(document.getElementById('feeRate').value) || 0;
+        state.mmRate = parseFloat(document.getElementById('mmRate').value) / 100 || null; // Convert MMR % to decimal
+    }
+
+    // --- Main Calculation Logic ---
+    function calculateAndDisplayResults() {
+        const { entryPrice, margin, leverage, takeProfit, stopLoss, positionType, feeRate, mmRate } = state;
+        if (!entryPrice || !margin || !leverage) {
+            resetDisplays(); return;
+        }
+
+        const positionValue = margin * leverage;
+        const positionQuantity = positionValue / entryPrice;
+        
+        let maintenanceMarginRate = mmRate;
+        if (!maintenanceMarginRate) { // Use default if MMR not entered
+            if (positionValue <= 50000) maintenanceMarginRate = 0.004; // 0.4%
+            else if (positionValue <= 250000) maintenanceMarginRate = 0.005; // 0.5%
+            else maintenanceMarginRate = 0.01; // 1.0% for higher tiers
+        }
+
+        // --- BINANCE PRECISE LIQUIDATION PRICE ---
+        let liquidationPrice;
+        const maintenanceAmount = getMaintenanceAmount(positionValue); // A fixed value added for larger tiers on Binance
+        if (positionType === 'long') {
+            liquidationPrice = (entryPrice * positionQuantity - margin + maintenanceAmount) / ((1 - maintenanceMarginRate) * positionQuantity);
+        } else { // Short
+            liquidationPrice = (entryPrice * positionQuantity + margin - maintenanceAmount) / ((1 + maintenanceMarginRate) * positionQuantity);
+        }
+        if (leverage === 1 && positionType === 'long') liquidationPrice = 0;
+
+
+        // --- P/L & FEE CALCULATION ---
+        const calculatePnl = (exitPrice) => {
+            if (!exitPrice || exitPrice <= 0) return { netPnl: 0, totalFees: 0 };
+            
+            const grossPnl = (exitPrice - entryPrice) * positionQuantity * (positionType === 'short' ? -1 : 1);
+            const entryFee = positionValue * (feeRate / 100);
+            const exitPositionValue = positionQuantity * exitPrice;
+            const exitFee = exitPositionValue * (feeRate / 100);
+            const totalFees = entryFee + exitFee;
+            const netPnl = grossPnl - totalFees;
+
+            return { netPnl, totalFees };
+        };
+
+        const profitData = calculatePnl(takeProfit);
+        const lossData = calculatePnl(stopLoss);
+
+        // --- Display Results ---
+        liquidationPriceDisplay.textContent = `$${formatNumber(liquidationPrice)}`;
+        potentialProfitDisplay.textContent = `$${formatNumber(profitData.netPnl)}`;
+        potentialLossDisplay.textContent = `$${formatNumber(Math.abs(lossData.netPnl))}`;
+        positionValueDisplay.textContent = `$${formatNumber(positionValue, 2)}`;
+        feesDisplay.textContent = `$${formatNumber(profitData.totalFees, 2)}`; // Show fees based on TP exit
+    }
+
+    function getMaintenanceAmount(positionValue) {
+        if (positionValue > 10000000) return 325000;
+        if (positionValue > 2000000) return 45000;
+        if (positionValue > 1000000) return 15000;
+        if (positionValue > 250000) return 2500;
+        return 0; // No amount for tiers under 250k
+    }
+
+    function resetDisplays() {
+        liquidationPriceDisplay.textContent = '--';
+        potentialProfitDisplay.textContent = '$0.00';
+        potentialLossDisplay.textContent = '$0.00';
+        positionValueDisplay.textContent = '--';
+        feesDisplay.textContent = '--';
+    }
+    
+    function formatNumber(num, precision = 2) {
+         if (num === null || isNaN(num)) return '--';
+         const p = Math.abs(num) > 0 && Math.abs(num) < 1 ? 6 : precision;
+         return num.toLocaleString('en-US', { minimumFractionDigits: p, maximumFractionDigits: p });
+    }
+});
+</script>
+</body>
+</html>
